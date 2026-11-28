@@ -1,19 +1,33 @@
 import { useRef, useState } from "react"
-import { AlertCircle, Clapperboard, Sparkles } from "lucide-react"
+import {
+  AlertCircle,
+  Check,
+  Clapperboard,
+  Copy,
+  Film,
+  ListChecks,
+  RotateCcw,
+  SlidersHorizontal,
+  Sparkles,
+} from "lucide-react"
 
 import { MovieCard } from "@/components/movie-card"
 import { MovieCardSkeleton } from "@/components/movie-card-skeleton"
 import { RecommendationForm } from "@/components/recommendation-form"
+import { ThemeToggle } from "@/components/theme-toggle"
+import { Button } from "@/components/ui/button"
 import { getRecommendations, RateLimitError } from "@/lib/api"
 import type { Movie, RecommendationRequest } from "@/types/movie"
 
 export default function App() {
   const [movies, setMovies] = useState<Movie[]>([])
+  const [lastRequest, setLastRequest] = useState<RecommendationRequest | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [pendingCount, setPendingCount] = useState(3)
+  const [pendingCount, setPendingCount] = useState(5)
   const [remaining, setRemaining] = useState<number | null>(null)
   const abortRef = useRef<AbortController | null>(null)
+  const resultsRef = useRef<HTMLElement | null>(null)
 
   async function handleSubmit(input: RecommendationRequest) {
     abortRef.current?.abort()
@@ -24,9 +38,15 @@ export default function App() {
     setError(null)
     setPendingCount(input.count)
 
+    // On small screens the results are below the form; bring them into view.
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }))
+    }
+
     try {
       const result = await getRecommendations(input, controller.signal)
       setMovies(result.movies)
+      setLastRequest(input)
       setRemaining(result.remaining)
     } catch (err) {
       if (controller.signal.aborted) return
@@ -38,63 +58,186 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-svh bg-background">
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-        <header className="mb-10 flex flex-col items-center gap-4 text-center">
+    <div className="flex min-h-svh flex-col bg-background">
+      <TopBar />
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 sm:px-6">
+        <header className="flex flex-col items-center gap-3 py-10 text-center sm:py-12">
           <span className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium text-primary shadow-sm">
             <Sparkles className="size-3.5 text-amber-500" />
             AI Powered Movie Recommendations
           </span>
-          <h1 className="bg-linear-to-r from-violet-600 to-indigo-600 bg-clip-text font-heading text-4xl font-bold tracking-tight text-transparent sm:text-5xl">
+          <h1 className="max-w-2xl bg-linear-to-r from-violet-600 to-indigo-600 bg-clip-text font-heading text-4xl font-bold tracking-tight text-transparent sm:text-5xl dark:from-violet-300 dark:to-indigo-300">
             Top Movie Picks by AI, Just for You
           </h1>
+          <p className="max-w-lg text-sm text-muted-foreground sm:text-base">
+            Describe what you feel like watching, choose a genre and mood, and get a short list
+            of films worth your evening.
+          </p>
         </header>
 
-        <div className="grid items-start gap-6 lg:grid-cols-[320px_1fr]">
-          <div className="lg:sticky lg:top-6">
+        <div className="grid items-start gap-6 lg:grid-cols-[380px_1fr] lg:gap-8">
+          <div className="lg:sticky lg:top-20">
             <RecommendationForm loading={loading} remaining={remaining} onSubmit={handleSubmit} />
           </div>
 
-          <section aria-live="polite">
-            {error && (
-              <div className="mb-4 flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-                <AlertCircle className="size-4 shrink-0" />
-                {error}
-              </div>
-            )}
+          <section ref={resultsRef} aria-live="polite" aria-busy={loading} className="scroll-mt-20">
+            {error && <ErrorAlert message={error} />}
 
             {loading ? (
-              <div className="grid gap-4 sm:grid-cols-2">
-                {Array.from({ length: pendingCount }).map((_, i) => (
-                  <MovieCardSkeleton key={i} />
-                ))}
-              </div>
-            ) : movies.length > 0 ? (
-              <div className="grid gap-4 sm:grid-cols-2">
-                {movies.map((movie, i) => (
-                  <MovieCard key={`${movie.title}-${movie.year}`} movie={movie} index={i} />
-                ))}
-              </div>
+              <>
+                <ResultsHeader title="Finding your picks…" />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {Array.from({ length: pendingCount }).map((_, i) => (
+                    <MovieCardSkeleton key={i} />
+                  ))}
+                </div>
+              </>
+            ) : movies.length > 0 && lastRequest ? (
+              <>
+                <ResultsHeader
+                  title={`${movies.length} picks for you`}
+                  subtitle={[
+                    lastRequest.genre !== "Any" && lastRequest.genre,
+                    lastRequest.mood !== "Any" && lastRequest.mood,
+                    `“${lastRequest.userPrompt}”`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  action={
+                    <div className="flex gap-2">
+                      <CopyListButton movies={movies} />
+                      {remaining !== 0 && (
+                        <Button variant="outline" size="sm" onClick={() => handleSubmit(lastRequest)}>
+                          <RotateCcw />
+                          More like this
+                        </Button>
+                      )}
+                    </div>
+                  }
+                />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {movies.map((movie, i) => (
+                    <MovieCard key={`${movie.title}-${movie.year}`} movie={movie} index={i} />
+                  ))}
+                </div>
+              </>
             ) : (
               <EmptyState />
             )}
           </section>
         </div>
       </main>
+
+      <footer className="border-t py-6 text-center text-xs text-muted-foreground">
+        Built with LangChain &amp; OpenAI · AI suggestions can be wrong, so double-check before you watch.
+      </footer>
     </div>
   )
 }
 
+function TopBar() {
+  return (
+    <div className="sticky top-0 z-10 border-b bg-background/80 backdrop-blur">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
+        <a href="/" className="flex items-center gap-2 font-heading text-base font-bold">
+          <span className="flex size-7 items-center justify-center rounded-lg bg-linear-to-br from-violet-600 to-indigo-600 text-white">
+            <Clapperboard className="size-4" />
+          </span>
+          AI Movie Picks
+        </a>
+        <ThemeToggle />
+      </div>
+    </div>
+  )
+}
+
+function ResultsHeader({
+  title,
+  subtitle,
+  action,
+}: {
+  title: string
+  subtitle?: string
+  action?: React.ReactNode
+}) {
+  return (
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
+        <h2 className="font-heading text-xl font-semibold">{title}</h2>
+        {subtitle && <p className="mt-0.5 truncate text-sm text-muted-foreground">{subtitle}</p>}
+      </div>
+      {action}
+    </div>
+  )
+}
+
+function ErrorAlert({ message }: { message: string }) {
+  return (
+    <div
+      role="alert"
+      className="mb-4 flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm"
+    >
+      <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
+      <div>
+        <p className="font-medium text-destructive">Couldn't get recommendations</p>
+        <p className="mt-0.5 text-foreground/80">{message}</p>
+      </div>
+    </div>
+  )
+}
+
+function CopyListButton({ movies }: { movies: Movie[] }) {
+  const [copied, setCopied] = useState(false)
+
+  async function copy() {
+    const text = movies.map((m, i) => `${i + 1}. ${m.title} (${m.year})`).join("\n")
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // Clipboard not available (e.g. insecure context); silently ignore.
+    }
+  }
+
+  return (
+    <Button variant="outline" size="sm" onClick={copy}>
+      {copied ? <Check /> : <Copy />}
+      {copied ? "Copied" : "Copy list"}
+    </Button>
+  )
+}
+
+const STEPS = [
+  { Icon: Film, title: "Describe it", text: "Tell us what you feel like watching, or tap an idea." },
+  { Icon: SlidersHorizontal, title: "Tune it", text: "Pick a genre, a mood and how many movies you want." },
+  { Icon: ListChecks, title: "Watch it", text: "Get picks with reasons, trailers and where to stream." },
+]
+
 function EmptyState() {
   return (
-    <div className="flex min-h-72 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed px-6 py-16 text-center">
-      <div className="mb-2 flex size-12 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-        <Clapperboard className="size-6" />
+    <div className="flex flex-col items-center gap-8 rounded-2xl border border-dashed px-6 py-12 text-center sm:py-16">
+      <div className="flex flex-col items-center gap-3">
+        <div className="flex size-12 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+          <Clapperboard className="size-6" />
+        </div>
+        <h2 className="font-heading text-xl font-semibold">Your picks will appear here</h2>
+        <p className="max-w-sm text-sm text-muted-foreground">
+          Fill in your preferences and hit <span className="font-medium text-foreground">Get recommendations</span>.
+        </p>
       </div>
-      <h2 className="font-heading text-lg font-semibold">Your picks will appear here</h2>
-      <p className="max-w-sm text-sm text-muted-foreground">
-        Set your genre, mood, and describe what you want — then hit Get recommendations.
-      </p>
+      <ol className="grid w-full max-w-2xl gap-3 text-left sm:grid-cols-3">
+        {STEPS.map(({ Icon, title, text }, i) => (
+          <li key={title} className="rounded-xl bg-muted/60 p-4">
+            <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
+              <Icon className="size-4 text-primary" />
+              {i + 1}. {title}
+            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground">{text}</p>
+          </li>
+        ))}
+      </ol>
     </div>
   )
 }
