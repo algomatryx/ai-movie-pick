@@ -16,7 +16,7 @@ one-sentence reason, Trailer / Where to watch / IMDb links).
 - **Frontend:** Vite 8 + React 19 + TypeScript + Tailwind v4 + shadcn/ui (radix-nova preset, `cn` package), lucide icons
 - **API:** Vercel serverless function `api/recommend.ts` (Web `Request`/`Response`,
   `export async function POST`). No Express (removed on purpose: one endpoint).
-- **AI:** LangChain (`@langchain/openai`) → OpenAI `gpt-5.4-mini`, structured output via zod
+- **AI:** LangChain (`@langchain/openai`) → OpenAI `gpt-5.4-nano` (chosen Nov 2026: ~4x cheaper and 2x faster than gpt-5.4-mini with similar picks; avoid gpt-5-nano, which burns thousands of reasoning tokens), structured output via zod
 - **Rate limit:** 3 requests / IP / rolling 24h. Upstash Redis on Vercel, in-memory fallback locally
 
 ## Layout

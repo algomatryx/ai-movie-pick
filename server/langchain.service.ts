@@ -5,7 +5,7 @@ import { recommendedMoviesSchema } from "./movie.schema.js";
 // Create a new instance of the ChatOpenAI model with the specified parameters
 const model = new ChatOpenAI({
   apiKey: process.env.OPENAI_API_KEY,
-  model: "gpt-5.4-mini",
+  model: "gpt-5.4-nano",
   maxTokens: 1024,
   maxRetries: 2,
   timeout: 60_000,
