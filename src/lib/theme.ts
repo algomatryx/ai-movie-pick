@@ -21,9 +21,21 @@ function apply(theme: Theme) {
 }
 
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(readTheme)
+  // Starts as "system" so the prerendered HTML and the first client render
+  // match (no hydration mismatch). The real saved theme is read after mount;
+  // the inline script in index.html already applied it, so there is no flash.
+  const [theme, setTheme] = useState<Theme>("system")
+  const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
+    // Intentional: localStorage can only be read after hydration (see above).
+    // eslint-disable-next-line react/set-state-in-effect
+    setTheme(readTheme())
+    setLoaded(true)
+  }, [])
+
+  useEffect(() => {
+    if (!loaded) return
     apply(theme)
     try {
       if (theme === "system") localStorage.removeItem(STORAGE_KEY)
@@ -36,7 +48,7 @@ export function useTheme() {
     const onChange = () => apply("system")
     mq.addEventListener("change", onChange)
     return () => mq.removeEventListener("change", onChange)
-  }, [theme])
+  }, [theme, loaded])
 
   return { theme, setTheme }
 }

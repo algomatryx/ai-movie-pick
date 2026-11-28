@@ -15,8 +15,10 @@ import {
 import { MovieCard } from "@/components/movie-card"
 import { MovieCardSkeleton } from "@/components/movie-card-skeleton"
 import { RecommendationForm } from "@/components/recommendation-form"
+import { FaqSection } from "@/components/faq-section"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
+import { structuredData } from "@/content/site"
 import { getRecommendations, RateLimitError } from "@/lib/api"
 import type { Movie, RecommendationRequest } from "@/types/movie"
 
@@ -60,10 +62,15 @@ export default function App() {
 
   return (
     <div className="flex min-h-svh flex-col bg-background">
+      <script
+        type="application/ld+json"
+        // Structured data for search & answer engines (prerendered into the HTML).
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData()).replace(/</g, "\\u003c") }}
+      />
       <TopBar />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 sm:px-6">
-        <header className="flex flex-col items-center gap-3 py-10 text-center sm:py-12">
+        <div className="flex flex-col items-center gap-3 py-10 text-center sm:py-12">
           <span className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium text-primary shadow-sm">
             <Sparkles className="size-3.5 text-amber-500" />
             AI Powered Movie Recommendations
@@ -75,7 +82,7 @@ export default function App() {
             Describe what you feel like watching, choose a genre and mood, and get a short list
             of films worth your evening.
           </p>
-        </header>
+        </div>
 
         <div className="grid items-start gap-6 lg:grid-cols-[380px_1fr] lg:gap-8">
           <div className="lg:sticky lg:top-20">
@@ -128,6 +135,7 @@ export default function App() {
             )}
           </section>
         </div>
+        <FaqSection />
       </main>
 
       <footer className="border-t py-6 text-center text-xs text-muted-foreground">
@@ -164,7 +172,7 @@ function FooterLink({ href, children }: { href: string; children: React.ReactNod
 
 function TopBar() {
   return (
-    <div className="sticky top-0 z-10 border-b bg-background/80 backdrop-blur">
+    <header className="sticky top-0 z-10 border-b bg-background/80 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
         <a href="/" className="flex items-center gap-2 font-heading text-base font-bold">
           <span className="flex size-7 items-center justify-center rounded-lg bg-linear-to-br from-violet-600 to-indigo-600 text-white">
@@ -172,9 +180,14 @@ function TopBar() {
           </span>
           AI Movie Picks
         </a>
-        <ThemeToggle />
+        <nav aria-label="Main" className="flex items-center gap-3">
+          <a href="#faq" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
+            FAQ
+          </a>
+          <ThemeToggle />
+        </nav>
       </div>
-    </div>
+    </header>
   )
 }
 
