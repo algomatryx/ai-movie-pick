@@ -18,7 +18,7 @@ const PROMPT_IDEAS = [
 
 const GENRES = ["Any", "Action", "Comedy", "Drama", "Horror", "Romance", "Sci-Fi", "Thriller", "Animation", "Documentary"]
 const MOODS = ["Any", "Relaxed", "Cozy", "Excited", "Thoughtful", "Romantic", "Dark", "Uplifting", "Nostalgic"]
-const COUNTS = [3, 5, 7, 10]
+const COUNTS = [2, 4, 6, 8, 10]
 const MAX_PROMPT = 500
 const DAILY_LIMIT = 3
 
@@ -90,7 +90,7 @@ export function RecommendationForm({ loading, remaining, onSubmit }: Recommendat
   const [userPrompt, setUserPrompt] = useState(PROMPT_IDEAS[0])
   const [genre, setGenre] = useState("Any")
   const [mood, setMood] = useState("Relaxed")
-  const [count, setCount] = useState(5)
+  const [count, setCount] = useState(4)
 
   const limitReached = remaining === 0
   const canSubmit = !loading && !limitReached && userPrompt.trim().length > 0
@@ -147,7 +147,7 @@ export function RecommendationForm({ loading, remaining, onSubmit }: Recommendat
 
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-sm font-medium">How many movies?</legend>
-            <div className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1">
+            <div className="grid grid-cols-5 gap-1 rounded-lg bg-muted p-1">
               {COUNTS.map((c) => (
                 <button
                   key={c}

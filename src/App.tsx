@@ -5,6 +5,7 @@ import {
   Clapperboard,
   Copy,
   Film,
+  Heart,
   ListChecks,
   RotateCcw,
   SlidersHorizontal,
@@ -24,7 +25,7 @@ export default function App() {
   const [lastRequest, setLastRequest] = useState<RecommendationRequest | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [pendingCount, setPendingCount] = useState(5)
+  const [pendingCount, setPendingCount] = useState(4)
   const [remaining, setRemaining] = useState<number | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const resultsRef = useRef<HTMLElement | null>(null)
@@ -130,9 +131,34 @@ export default function App() {
       </main>
 
       <footer className="border-t py-6 text-center text-xs text-muted-foreground">
-        Built with LangChain &amp; OpenAI · AI suggestions can be wrong, so double-check before you watch.
+        <p className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1">
+          <span className="inline-flex items-center gap-1">
+            Made with
+            <Heart className="size-3.5 fill-rose-500 text-rose-500" aria-label="love" />
+            by
+            <FooterLink href="https://algomatryx.com">Algo Matryx</FooterLink>
+          </span>
+          <span aria-hidden>·</span>
+          <span>
+            Concept by <FooterLink href="https://mofizul.com">Mofizul</FooterLink>
+          </span>
+        </p>
+        <p className="mt-2 opacity-80">AI suggestions can be wrong, so double-check before you watch.</p>
       </footer>
     </div>
+  )
+}
+
+function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener"
+      className="font-medium text-foreground underline-offset-4 transition-colors hover:text-primary hover:underline"
+    >
+      {children}
+    </a>
   )
 }
 
